@@ -11,8 +11,8 @@ import {
   ScrollView,
   Alert,
   Platform,
+  Modal,
 } from 'react-native';
-import { Picker } from '@react-native-picker/picker';
 
 class App extends Component {
   state = {
@@ -23,6 +23,7 @@ class App extends Component {
     autor: '',
     mensagem: '',
     filtro: 'data_desc',
+    modalFiltroVisivel: false,
   };
 
   apiUrl = 'https://api-mural.onrender.com/recados';
@@ -116,8 +117,15 @@ class App extends Component {
   };
 
   render() {
-    const { recados, carregando, erro, formVisivel, autor, mensagem, filtro } = this.state;
+    const { recados, carregando, erro, formVisivel, autor, mensagem, filtro, modalFiltroVisivel } = this.state;
     const recadosOrdenados = this.ordenarRecados(recados, filtro);
+
+    const textoFiltro = {
+      'data_desc': 'Data (mais recente)',
+      'data_asc': 'Data (mais antiga)',
+      'autor_asc': 'Autor (A-Z)',
+      'autor_desc': 'Autor (Z-A)',
+    }[filtro];
 
     return (
       <View style={styles.container}>
@@ -160,21 +168,77 @@ class App extends Component {
                 Recados (<Text style={{ color: '#EE2560' }}>{recados.length}</Text>)
               </Text>
 
-              <View style={styles.filtroWrapper}>
-                <Text style={styles.pickerLabel}>Ordenar por:</Text>
-                <Picker
-                  selectedValue={filtro}
-                  onValueChange={value => this.setState({ filtro: value })}
-                  style={styles.picker}
-                  dropdownIconColor="#EE2560"
-                  mode="dropdown"
-                >
-                  <Picker.Item label="Data (mais recente)" value="data_desc" />
-                  <Picker.Item label="Data (mais antiga)" value="data_asc" />
-                  <Picker.Item label="Autor (A-Z)" value="autor_asc" />
-                  <Picker.Item label="Autor (Z-A)" value="autor_desc" />
-                </Picker>
-              </View>
+              <TouchableOpacity 
+                style={styles.botaoFiltro}
+                onPress={() => this.setState({ modalFiltroVisivel: true })}
+                activeOpacity={0.7}
+              >
+                <Text style={styles.botaoFiltroTexto}>Filtrar: {textoFiltro}</Text>
+              </TouchableOpacity>
+
+              <Modal
+                visible={modalFiltroVisivel}
+                transparent={true}
+                animationType="slide"
+                onRequestClose={() => this.setState({ modalFiltroVisivel: false })}
+              >
+                <View style={styles.modalFundo}>
+                  <View style={styles.modalContainer}>
+                    <Text style={styles.modalTitulo}>Ordenar por:</Text>
+                    
+                    <TouchableOpacity 
+                      style={[styles.opcaoFiltro, filtro === 'data_desc' && styles.opcaoFiltroAtiva]}
+                      onPress={() => {
+                        this.setState({ filtro: 'data_desc', modalFiltroVisivel: false });
+                      }}
+                    >
+                      <Text style={[styles.opcaoFiltroTexto, filtro === 'data_desc' && styles.opcaoFiltroTextoAtivo]}>
+                        Data (mais recente)
+                      </Text>
+                    </TouchableOpacity>
+                    
+                    <TouchableOpacity 
+                      style={[styles.opcaoFiltro, filtro === 'data_asc' && styles.opcaoFiltroAtiva]}
+                      onPress={() => {
+                        this.setState({ filtro: 'data_asc', modalFiltroVisivel: false });
+                      }}
+                    >
+                      <Text style={[styles.opcaoFiltroTexto, filtro === 'data_asc' && styles.opcaoFiltroTextoAtivo]}>
+                        Data (mais antiga)
+                      </Text>
+                    </TouchableOpacity>
+                    
+                    <TouchableOpacity 
+                      style={[styles.opcaoFiltro, filtro === 'autor_asc' && styles.opcaoFiltroAtiva]}
+                      onPress={() => {
+                        this.setState({ filtro: 'autor_asc', modalFiltroVisivel: false });
+                      }}
+                    >
+                      <Text style={[styles.opcaoFiltroTexto, filtro === 'autor_asc' && styles.opcaoFiltroTextoAtivo]}>
+                        Autor (A-Z)
+                      </Text>
+                    </TouchableOpacity>
+                    
+                    <TouchableOpacity 
+                      style={[styles.opcaoFiltro, filtro === 'autor_desc' && styles.opcaoFiltroAtiva]}
+                      onPress={() => {
+                        this.setState({ filtro: 'autor_desc', modalFiltroVisivel: false });
+                      }}
+                    >
+                      <Text style={[styles.opcaoFiltroTexto, filtro === 'autor_desc' && styles.opcaoFiltroTextoAtivo]}>
+                        Autor (Z-A)
+                      </Text>
+                    </TouchableOpacity>
+                    
+                    <TouchableOpacity 
+                      style={styles.botaoFecharFiltro}
+                      onPress={() => this.setState({ modalFiltroVisivel: false })}
+                    >
+                      <Text style={styles.botaoFecharFiltroTexto}>Fechar</Text>
+                    </TouchableOpacity>
+                  </View>
+                </View>
+              </Modal>
 
               <TouchableOpacity
                 style={styles.addButton}
@@ -202,8 +266,8 @@ class App extends Component {
                   multiline
                   maxLength={500}
                 />
-                <TouchableOpacity style={styles.publicarButton} onPress={this.publicarRecado}>
-                  <Text style={styles.publicarButtonText}>Publicar Recado</Text>
+                <TouchableOpacity style={styles.orkutButton} onPress={this.publicarRecado}>
+                  <Text style={styles.orkutButtonText}>Publicar Recado</Text>
                 </TouchableOpacity>
               </View>
             )}
@@ -257,7 +321,6 @@ const styles = StyleSheet.create({
     textShadowOffset: { width: 1, height: 1 },
     textShadowRadius: 1,
   },
-
   content: { flex: 1, flexDirection: 'row', padding: 10, gap: 10 },
   sidebar: {
     width: 160,
@@ -294,7 +357,6 @@ const styles = StyleSheet.create({
   },
   profileName: { marginTop: 8, fontWeight: '700' },
   profileSince: { color: '#666' },
-
   menu: { marginTop: 12 },
   menuItem: {
     paddingVertical: 8,
@@ -312,7 +374,6 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     borderColor: '#CC1A51',
   },
-
   main: {
     flex: 1,
     backgroundColor: '#fff',
@@ -339,28 +400,71 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   muralTitle: { color: '#EE2560', fontSize: 18, fontWeight: '700' },
-
-  filtroWrapper: {
-    width: 180,
-    borderWidth: 1,
-    borderColor: '#EE2560',
-    borderRadius: 4,
+  botaoFiltro: {
+    backgroundColor: '#EE2560',
+    paddingVertical: 10,
+    paddingHorizontal: 15,
+    borderRadius: 20,
     marginTop: 10,
-    overflow: 'hidden',
+    alignItems: 'center',
+    justifyContent: 'center',
+    elevation: 3,
+    shadowColor: '#CC1A51',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.3,
+    shadowRadius: 3,
   },
-  pickerLabel: {
-    fontWeight: '700',
-    fontSize: 12,
-    color: '#666',
-    paddingHorizontal: 8,
-    paddingTop: 6,
+  botaoFiltroTexto: {
+    color: '#fff',
+    fontWeight: 'bold',
+    fontSize: 14,
   },
-  picker: {
-    width: '100%',
-    height: 40,
+  modalFundo: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.5)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  modalContainer: {
+    backgroundColor: '#fff',
+    borderRadius: 10,
+    padding: 20,
+    width: '80%',
+  },
+  modalTitulo: {
+    fontSize: 18,
+    fontWeight: 'bold',
     color: '#EE2560',
+    marginBottom: 15,
+    textAlign: 'center',
   },
-
+  opcaoFiltro: {
+    paddingVertical: 12,
+    paddingHorizontal: 15,
+    marginBottom: 8,
+    borderRadius: 5,
+    backgroundColor: '#f5f5f5',
+  },
+  opcaoFiltroAtiva: {
+    backgroundColor: '#EE2560',
+  },
+  opcaoFiltroTexto: {
+    color: '#333',
+    fontSize: 14,
+  },
+  opcaoFiltroTextoAtivo: {
+    color: '#fff',
+    fontWeight: 'bold',
+  },
+  botaoFecharFiltro: {
+    marginTop: 15,
+    padding: 10,
+    alignItems: 'center',
+  },
+  botaoFecharFiltroTexto: {
+    color: '#EE2560',
+    fontWeight: 'bold',
+  },
   addButton: {
     marginTop: 12,
     width: 50,
@@ -382,7 +486,6 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     marginBottom: 4,
   },
-
   formRecado: { marginVertical: 10, gap: 8 },
   input: {
     borderWidth: 1,
@@ -394,32 +497,23 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   textarea: { minHeight: 70, textAlignVertical: 'top' },
-
-  publicarButton: {
+  orkutButton: {
     backgroundColor: '#EE2560',
-    paddingVertical: 10,
-    borderRadius: 6,
+    padding: 12,
+    borderRadius: 20,
     alignItems: 'center',
-    justifyContent: 'center',
     marginTop: 8,
-    shadowColor: '#CC1A51',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.8,
-    shadowRadius: 3,
-    elevation: 4,
   },
-  publicarButtonText: {
+  orkutButtonText: {
     color: '#fff',
-    fontWeight: '700',
+    fontWeight: 'bold',
     fontSize: 16,
   },
-
   listaContainer: { flex: 1 },
   loadingBox: { alignItems: 'center', padding: 20 },
   loadingText: { marginTop: 8, color: '#777' },
   errorBox: { alignItems: 'center', padding: 20 },
   errorText: { color: '#d41c53' },
-
   muralList: { paddingBottom: 80 },
   recadoItem: {
     backgroundColor: '#FFF9E5',
@@ -443,7 +537,6 @@ const styles = StyleSheet.create({
   recadoAutor: { fontWeight: '700', color: '#EE2560', marginBottom: 6 },
   recadoMensagem: { fontSize: 13, color: '#333', lineHeight: 18 },
   recadoData: { fontSize: 11, color: '#777', textAlign: 'right', marginTop: 8 },
-  
 });
 
 export default App;
